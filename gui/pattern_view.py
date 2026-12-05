@@ -1,4 +1,5 @@
 import platform
+import copy
 import tkinter as tki
 import ttkbootstrap as ttk
 from tkinter import filedialog as fd
@@ -33,7 +34,7 @@ class SampleMenu(ttk.Frame):
         button_menu = ttk.Menu(master=self)
         button_menu.add_command(label='Select Sample', command=self.__select_sample)
         button_menu.add_separator()
-        button_menu.add_command(label='Duplicate')
+        button_menu.add_command(label='Duplicate', command=self.__duplicate_row)
         button_menu.add_command(label='Delete', command=self.__delete_row)
         button_menu.add_separator()
         button_menu.add_command(label='Insert New', command=self.__insert_row)
@@ -56,6 +57,9 @@ class SampleMenu(ttk.Frame):
 
     def __insert_row(self):
         self.__gd['app'].pattern_frame.samples.insert_row(self.__row+1)
+
+    def __duplicate_row(self):
+        self.__gd['app'].pattern_frame.samples.duplicate_row(self.__row)
 
     def reload_view(self):
         sample_name = self.__gd['song']['patterns'][0]['sequenced_samples'][self.__row]['name']
@@ -133,58 +137,74 @@ class SamplesList(ttk.Canvas):
             self.bind_all('<Button-4>', lambda _: self.yview_scroll(-1, 'units'))
             self.bind_all('<Button-5>', lambda _: self.yview_scroll( 1, 'units'))
 
-        self.list: list[SampleRow] = []
 
     def __update_scroll(self, _=None):
         self.configure(scrollregion=self.bbox("all"))
 
     def __update_row_numbers(self, start: int):
-        for i in range(start, len(self.list)):
-            self.list[i].set_row(i)
+        for i in range(start, len(self.__sample_rows)):
+            self.__sample_rows.get(i).set_row(i)
+
 
     def __append_row_local(self):
-        new_row = SampleRow(self.__length_16s, len(self.list), self.__gd, master=self)
+        new_row = SampleRow(self.__length_16s, len(self.__sample_rows), self.__gd, master=self)
         self.__sample_rows.add(new_row)
-        self.list.append(new_row)
 
     def append_row(self):
-        self.__append_row_local()
         for pattern in self.__gd['song']['patterns']:
             pattern['sequenced_samples'].append(song.SequencedSample(pattern['length_bars']))
+        
+        self.__append_row_local()
+
 
     def __insert_row_local(self, row: int):
-        new_row = SampleRow(self.__length_16s, len(self.list), self.__gd, master=self)
+        new_row = SampleRow(self.__length_16s, len(self.__sample_rows), self.__gd, master=self)
         self.__sample_rows.insert(new_row, row)
-        self.list.insert(row, new_row)
         self.__update_row_numbers(row)
 
     def insert_row(self, row: int):
-        if row >= len(self.list):
+        if row >= len(self.__sample_rows):
             self.append_row()
             return
-
-        self.__insert_row_local(row)
 
         for pattern in self.__gd['song']['patterns']:
             pattern['sequenced_samples'].insert(row, song.SequencedSample(pattern['length_bars']))
 
+        self.__insert_row_local(row)
+
+
+    def __duplicate_row_local(self, row: int):
+        new_row = SampleRow(self.__length_16s, row+1, self.__gd, master=self)
+        new_row.reload_view()
+
+        self.__sample_rows.insert(new_row, row+1)
+        self.__update_row_numbers(row+1)
+
+    def duplicate_row(self, row: int):
+        for pattern in self.__gd['song']['patterns']:
+            new_row = copy.deepcopy(pattern['sequenced_samples'][row])
+            pattern['sequenced_samples'].insert(row+1, new_row)
+
+        self.__duplicate_row_local(row)
+
+
     def __remove_row_local(self, row: int):
         self.__sample_rows.remove(row)
-        self.list.pop(row)
         self.__update_row_numbers(row)
 
     def remove_row(self, row: int):
-        if len(self.list) == 1:
+        if len(self.__sample_rows) == 1:
             return
-
-        self.__remove_row_local(row)
 
         for pattern in self.__gd['song']['patterns']:
             pattern['sequenced_samples'].pop(row)
 
+        self.__remove_row_local(row)
+
+
     def init_rows(self, n: int):
-        for _ in range(n - len(self.list)):
-            if n > len(self.list): self.__append_row_local()
+        for _ in range(n - len(self.__sample_rows)):
+            if n > len(self.__sample_rows): self.__append_row_local()
             else: self.__remove_row_local(0)
 
     def set_length_16s(self, length_16s: int):
@@ -198,7 +218,7 @@ class SamplesList(ttk.Canvas):
 
         self.__length_16s = length_16s
 
-        for sample_row in self.list:
+        for sample_row in self.__sample_rows:
             sample_row.set_length_16s(length_16s)
             sample_row.reload_view()
 
@@ -227,14 +247,14 @@ class PatternFrame(ttk.Frame):
         self.__pattern_select_var.set(0)
         ttk.Label(master=self.__root_frame, text='Selected Pattern:').grid(column=0, row=0, sticky='nwes')
         pattern_select = ttk.Spinbox(master=self.__root_frame, from_=0, to=99, textvariable=self.__pattern_select_var,
-                                     command=self.__current_pattern_number_changed, bootstyle='neutral')
+                                     command=self.__current_pattern_number_changed)
         pattern_select.grid(column=1, row=0, sticky='nws')
 
         self.__length_select_var = tki.IntVar()
         self.__length_select_var.set(1)
         ttk.Label(master=self.__root_frame, text='Length (bars):').grid(column=2, row=0, sticky='nwes')
         length_select = ttk.Spinbox(master=self.__root_frame, from_=1, to=2**5, textvariable=self.__length_select_var,
-                                    command=self.__current_pattern_length_changed, bootstyle='neutral')
+                                    command=self.__current_pattern_length_changed)
         length_select.grid(column=3, row=0, sticky='nws')
 
         self.samples = SamplesList(16*song.START_PATTERN_LENGTH, self.__gd, master=self.__root_frame)

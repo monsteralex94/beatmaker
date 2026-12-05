@@ -15,7 +15,8 @@ class RootWindow(ttk.Window):
         super().__init__(*args, **kwargs)
         self.__gd = {'app': self,
                      'song': song.Song(),
-                     'current_pattern_number': 0}
+                     'current_pattern_number': 0,
+                     'current_file': ''}
 
         self.title('Beatmaker')
         self.geometry('800x450')
@@ -33,7 +34,8 @@ class RootWindow(ttk.Window):
 
         file_button = ttk.Menubutton(master=menubar, text='File', bootstyle='ghost')
         file_menu = ttk.Menu(master=menubar)
-        file_menu.add_command(label='Open', command=self.__open)
+        file_menu.add_command(label='Open...', command=self.__open)
+        file_menu.add_command(label='Save', command=self.__save)
         file_menu.add_command(label='Save As...', command=self.__save_as)
         file_menu.add_command(label='Export Audio...', command=self.__export_audio)
         file_menu.add_separator()
@@ -49,7 +51,7 @@ class RootWindow(ttk.Window):
         self.__tempo_select_var = tki.DoubleVar(value=song.START_TEMPO)
         ttk.Label(master=menubar, text='Tempo (BPM):').grid(column=3, row=0)
         tempo_spinbox = ttk.Spinbox(master=menubar, textvariable=self.__tempo_select_var, from_=1, to=999, increment=0.1,
-                                    command=self.__tempo_select_changed, bootstyle='neutral')
+                                    command=self.__tempo_select_changed)
         tempo_spinbox.grid(column=4, row=0)
 
         menubar.grid(column=0, row=0, sticky='nwes')
@@ -68,11 +70,15 @@ class RootWindow(ttk.Window):
         self.__gd['song']['tempo'] = self.__tempo_select_var.get()
 
     def __open(self):
-        fptr = fd.askopenfile()
-        if not fptr: return
+        fname = fd.askopenfilename()
+        if not fname: return
 
-        with fptr:
-            self.__gd['song'] = song.decode_json(fptr.read())
+        with open(fname) as fptr:
+            try:
+                self.__gd['song'] = song.decode_json(fptr.read())
+            except song.json.decoder.JSONDecodeError as e:
+                msgbx.showerror('Error opening file', 'Wrong file format!\n' + str(e))
+                return
 
             self.arrangement_frame.patterns.init_rows(len(self.__gd['song']['patterns']))
             self.arrangement_frame.set_length_bars(self.__gd['song']['length_bars'])
@@ -80,12 +86,28 @@ class RootWindow(ttk.Window):
             self.pattern_frame.samples.init_rows(len(self.__gd['song']['patterns'][0]['sequenced_samples']))
             self.pattern_frame.current_set_length_bars(len(self.__gd['song']['patterns'][0]['sequenced_samples'][0]['sequence'])//16)
 
-    def __save_as(self):
-        fptr = fd.asksaveasfile()
-        if not fptr: return
+        self.__gd['current_file'] = fname
+        self.title(f'{fname.split('/')[-1]} - Beatmaker')
 
-        with fptr:
+    def __save(self):
+        if not self.__gd['current_file']:
+            msgbx.showinfo('No file opened', 'No file opened')
+            return
+
+        with open(self.__gd['current_file'], 'w') as fptr:
             fptr.write(song.encode_json(self.__gd['song']))
+
+        msgbx.showinfo('Saved', f'Saved file "{self.__gd['current_file']}"')
+
+    def __save_as(self):
+        fname = fd.asksaveasfilename()
+        if not fname: return
+
+        with open(fname, 'w') as fptr:
+            fptr.write(song.encode_json(self.__gd['song']))
+
+        self.__gd['current_file'] = fname
+        self.title(fname.split('/')[-1])
 
     def __export_audio(self):
         fname = fd.asksaveasfilename()

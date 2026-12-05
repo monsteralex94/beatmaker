@@ -50,6 +50,9 @@ class WindowWithRows(ttk.Frame):
             self.__widgets[i].grid(row=i, column=0, sticky='nwes')
 
     def insert(self, child, pos: int):
+        if pos > len(self.__widgets):
+            pos = len(self.__widgets)
+
         self.__widgets.insert(pos, child)
         self.rowconfigure(pos, weight=1)
         self.__update_grid(pos)
@@ -61,3 +64,12 @@ class WindowWithRows(ttk.Frame):
         self.__widgets[pos].grid_remove()
         self.__widgets.pop(pos)
         self.__update_grid(pos)
+
+    def get(self, pos: int):
+        return self.__widgets[pos]
+
+    def __len__(self):
+        return len(self.__widgets)
+
+    def __iter__(self):
+        return iter(self.__widgets)
