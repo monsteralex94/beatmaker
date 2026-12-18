@@ -2,14 +2,15 @@ use pyo3::prelude::*;
 
 pub mod song;
 pub mod sample;
-pub mod file;
+pub mod audio;
 
 mod api;
 
 #[pymodule]
 fn beatmaker_backend(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
-    api::file::register(py, m)?;
+    api::render::register(py, m)?;
+    api::realtime::register(py, m)?;
 
     Ok(())
 }

@@ -28,14 +28,14 @@ pub struct Song {
 
 
 impl SequencedSample {
-    pub fn write(&self, tempo: f64) -> Result<Vec<(f64, f64)>, Box<dyn error::Error>> {
+    pub fn write(&self, tempo: f64) -> Result<Vec<(f32, f32)>, Box<dyn error::Error>> {
         let beats_num = self.sequence.len() / 4;
         let beat_length = (SAMPLE_RATE / tempo) as usize;
 
         let sample = sample::read(&self.name)?;
         let total_length = beat_length * beats_num + sample.len();
 
-        let mut audio: Vec<(f64, f64)> = vec![(0.0, 0.0); total_length];
+        let mut audio: Vec<(f32, f32)> = vec![(0.0, 0.0); total_length];
 
         for (sequence_i, sample_hits) in (&self.sequence).iter().enumerate() {
             if *sample_hits {
@@ -54,12 +54,12 @@ impl SequencedSample {
 
 
 impl Pattern {
-    pub fn write(&self, tempo: f64) -> Result<Vec<(f64, f64)>, Box<dyn error::Error>> {
+    pub fn write(&self, tempo: f64) -> Result<Vec<(f32, f32)>, Box<dyn error::Error>> {
         let beats_num = self.length_bars * 4;
         let beat_length = (SAMPLE_RATE / tempo) as usize;
         let total_length = beat_length * beats_num;
 
-        let mut audio: Vec<(f64, f64)> = vec![(0.0, 0.0); total_length];
+        let mut audio: Vec<(f32, f32)> = vec![(0.0, 0.0); total_length];
 
         for sequenced_sample in &self.sequenced_samples {
             let written_sample = sequenced_sample.write(tempo)?;
@@ -76,14 +76,14 @@ impl Pattern {
 
 
 impl Song {
-    pub fn write(&self) -> Result<Vec<(f64, f64)>, Box<dyn error::Error>> {
+    pub fn write(&self) -> Result<Vec<(f32, f32)>, Box<dyn error::Error>> {
         let tempo_bps = self.tempo / 60.0;
 
         let beats_num = self.length_bars * 4;
         let beat_length = (SAMPLE_RATE / tempo_bps) as usize;
         let total_length = beat_length * beats_num;
 
-        let mut audio: Vec<(f64, f64)> = vec![(0.0, 0.0); total_length];
+        let mut audio: Vec<(f32, f32)> = vec![(0.0, 0.0); total_length];
 
         for (pattern_i, pattern_v) in (&self.patterns).iter().enumerate() {
             let written_pattern = pattern_v.write(tempo_bps)?;
