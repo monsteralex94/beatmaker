@@ -43,7 +43,6 @@ class PatternMenu(ttk.Frame):
 
     def __open_pattern(self):
         self.__gd['app'].pattern_frame.select_pattern(self.__row)
-        self.__gd['app'].notebook.select(1)
 
     def __delete_row(self):
         self.__gd['app'].arrangement_frame.patterns.remove_row(self.__row)
@@ -138,8 +137,11 @@ class PatternsList(ttk.Canvas):
         self.__pattern_rows.add(new_row)
 
     def append_row(self):
-        self.__gd['song']['patterns'] \
-            .append(song.Pattern(song.START_PATTERN_LENGTH, len(self.__gd['song']['patterns'][0]['sequenced_samples'])))
+        new_pattern = copy.deepcopy(self.__gd['song']['patterns'][0])
+        for sequenced_sample in new_pattern['sequenced_samples']:
+            sequenced_sample['sequence'] = [False for _ in range(16*new_pattern['length_bars'])]
+
+        self.__gd['song']['patterns'].append(new_pattern)
         self.__gd['song']['arrangement'].append([False] * self.__gd['song']['length_bars'])
         self.__append_row_local()
 
@@ -154,8 +156,11 @@ class PatternsList(ttk.Canvas):
             self.append_row()
             return
 
-        self.__gd['song']['patterns'] \
-            .insert(row, song.Pattern(song.START_PATTERN_LENGTH, len(self.__gd['song']['patterns'][0]['sequenced_samples'])))
+        new_pattern = copy.deepcopy(self.__gd['song']['patterns'][0])
+        for sequenced_sample in new_pattern['sequenced_samples']:
+            sequenced_sample['sequence'] = [False for _ in range(16*new_pattern['length_bars'])]
+        
+        self.__gd['song']['patterns'].insert(row, new_pattern)
         self.__gd['song']['arrangement'].insert(row, [False] * self.__gd['song']['length_bars'])
         self.__insert_row_local(row)
 
@@ -210,10 +215,11 @@ class PatternsList(ttk.Canvas):
         self.set_length_bars(self.__gd['song']['length_bars'])
 
 
-class ArrangementFrame(ttk.Frame):
+class ArrangementFrame(ttk.Labelframe):
     def __init__(self, gd: dict, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.__gd = gd
+        self.configure(text='Arrangement View')
 
         self.rowconfigure(0, weight=1)
         self.columnconfigure(0, weight=1)

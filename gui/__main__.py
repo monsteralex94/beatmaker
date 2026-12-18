@@ -12,10 +12,11 @@ from gui import elements
 import beatmaker_backend
 
 
-class ControlBar(ttk.Frame):
+class ControlBar(ttk.Labelframe):
     def __init__(self, gd: dict, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.__gd = gd
+        self.configure(text='Control Bar')
         self.rowconfigure(0, weight=0)
         self.columnconfigure(0, weight=0, minsize=30)
         self.columnconfigure(1, weight=0, minsize=30)
@@ -44,6 +45,8 @@ class ControlBar(ttk.Frame):
         return ImageTk.PhotoImage(Image.open(elements.resource_path(relative_path)).resize((15, 15)))
 
     def __play_pause(self):
+        print(self.__gd['song'])
+
         if self.__play_pause_button.on:
             try:
                 self.__gd['audio_engine'].update_audio(self.__gd['song'])
@@ -76,9 +79,10 @@ class RootWindow(ttk.Window):
                      'audio_engine': beatmaker_backend.realtime.Engine()}
 
         self.title('Beatmaker')
-        self.geometry('800x450')
+        self.attributes('-zoomed', True)
 
-        self.columnconfigure(0, weight=1)
+        self.columnconfigure(0, weight=1, minsize=400, uniform='cols')
+        self.columnconfigure(1, weight=1, minsize=400, uniform='cols')
         self.rowconfigure(0, weight=0)
         self.rowconfigure(1, weight=0)
         self.rowconfigure(2, weight=1)
@@ -106,20 +110,17 @@ class RootWindow(ttk.Window):
         edit_button.configure(menu=edit_menu)
         edit_button.grid(column=1, row=0)
 
-        menubar.grid(column=0, row=0, sticky='nwes')
+        menubar.grid(column=0, columnspan=2, row=0, sticky='nwes')
 
         self.controlbar = ControlBar(self.__gd, master=self)
-        self.controlbar.grid(column=0, row=1, sticky='nwes')
+        self.controlbar.grid(column=0, columnspan=2, row=1, sticky='nwes')
 
-        self.notebook = ttk.Notebook(master=self)
-        self.notebook.rowconfigure(0, weight=1)
-        self.notebook.columnconfigure(0, weight=1)
+        self.arrangement_frame = arrangement_view.ArrangementFrame(self.__gd, master=self)
+        self.pattern_frame = pattern_view.PatternFrame(self.__gd, master=self)
 
-        self.arrangement_frame = arrangement_view.ArrangementFrame(self.__gd, master=self.notebook)
-        self.pattern_frame = pattern_view.PatternFrame(self.__gd, master=self.notebook)
-        self.notebook.add(self.arrangement_frame, text='Arrangement')
-        self.notebook.add(self.pattern_frame, text='Pattern')
-        self.notebook.grid(column=0, row=2, sticky='nwes')
+        self.arrangement_frame.grid(column=0, row=2, sticky='nwes')
+        self.pattern_frame.grid(column=1, row=2, sticky='nwes')
+
 
     def __open(self):
         fname = fd.askopenfilename()

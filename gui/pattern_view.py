@@ -227,10 +227,11 @@ class SamplesList(ttk.Canvas):
         self.set_length_16s(16*pattern['length_bars'])
 
 
-class PatternFrame(ttk.Frame):
+class PatternFrame(ttk.Labelframe):
     def __init__(self, gd: dict, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.__gd = gd
+        self.configure(text='Pattern View')
 
         self.rowconfigure(0, weight=1)
         self.columnconfigure(0, weight=1)
