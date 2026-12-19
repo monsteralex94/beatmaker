@@ -29,7 +29,21 @@ class SampleMenu(ttk.Frame):
         self.__row = row
         self.grid_propagate(False)
         self.rowconfigure(0, weight=1)
-        self.columnconfigure(0, weight=1)
+        self.columnconfigure(0, weight=0)
+        self.columnconfigure(1, weight=0)
+        self.columnconfigure(2, weight=1)
+        self.__volume_meter = ttk.Meter(master=self, meter_type='semi', meter_size=40, show_text=False, arc_offset=135,
+                                        step_size=10, interactive=True, bootstyle='primary')
+        self.__volume_meter.grid(column=0, row=0, sticky='nwes')
+        self.__volume_meter.value = 50
+        self.__volume_meter.amount_used_var.trace_add('write', self.__set_volume)
+
+        self.__panning_meter = ttk.Meter(master=self, meter_type='semi', meter_size=40, show_text=False, arc_offset=135,
+                                     step_size=10, interactive=True, bootstyle='secondary')
+        self.__panning_meter.grid(column=1, row=0, sticky='nwes')
+        self.__panning_meter.value = 50
+        self.__panning_meter.amount_used_var.trace_add('write', self.__set_panning)
+
         self.__button = ttk.Menubutton(master=self, text='[Empty]', bootstyle='neutral')
         button_menu = ttk.Menu(master=self)
         button_menu.add_command(label='Select Sample', command=self.__select_sample)
@@ -39,7 +53,7 @@ class SampleMenu(ttk.Frame):
         button_menu.add_separator()
         button_menu.add_command(label='Insert New', command=self.__insert_row)
         self.__button.configure(menu=button_menu)
-        self.__button.grid(column=0, row=0, sticky='nwes')
+        self.__button.grid(column=2, row=0, sticky='nwes')
 
     def __select_sample(self):
         old_sample = self.__gd['song']['patterns'][0]['sequenced_samples'][self.__row]['name']
@@ -61,6 +75,14 @@ class SampleMenu(ttk.Frame):
     def __duplicate_row(self):
         self.__gd['app'].pattern_frame.samples.duplicate_row(self.__row)
 
+    def __set_volume(self, *args):
+        for pattern in self.__gd['song']['patterns']:
+            pattern['sequenced_samples'][self.__row]['volume'] = self.__volume_meter.value / 100
+
+    def __set_panning(self, *args):
+        for pattern in self.__gd['song']['patterns']:
+            pattern['sequenced_samples'][self.__row]['panning'] = self.__panning_meter.value / 100
+
     def reload_view(self):
         sample_name = self.__gd['song']['patterns'][0]['sequenced_samples'][self.__row]['name']
         self.__button.configure(text=sample_name.split('/')[-1] if sample_name else '[Empty]')
@@ -73,7 +95,7 @@ class SampleRow(ttk.Frame):
         self.__row = row
         self.__length_16s = length_16s
         self.rowconfigure(0, weight=0, minsize=40)
-        self.columnconfigure(0, weight=0, minsize=150)
+        self.columnconfigure(0, weight=0, minsize=220)
         self.__sample_menu = SampleMenu(row, gd, master=self)
         self.__sample_menu.grid(column=0, row=0, sticky='nwes')
 

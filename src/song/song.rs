@@ -10,12 +10,14 @@ pub const SAMPLE_RATE: f64 = 44100.0;
 pub struct SequencedSample {
     pub name: String,
     pub sequence: Vec<bool>,
+    pub volume: f32,
+    pub panning: f32,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Pattern {
     pub length_bars: usize,
-    pub sequenced_samples: Vec<SequencedSample>
+    pub sequenced_samples: Vec<SequencedSample>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -34,6 +36,7 @@ impl SequencedSample {
 
         let sample = sample::read(&self.name)?;
         let total_length = beat_length * beats_num + sample.len();
+        let panning_angle = self.panning * std::f32::consts::FRAC_PI_2;
 
         let mut audio: Vec<(f32, f32)> = vec![(0.0, 0.0); total_length];
 
@@ -42,8 +45,8 @@ impl SequencedSample {
                 for k in 0..sample.len() {
                     let i = beat_length/4 * sequence_i + k;
                     if i > total_length { break; }
-                    audio[i].0 += sample[k].0;
-                    audio[i].1 += sample[k].1;
+                    audio[i].0 += sample[k].0 * panning_angle.cos() * self.volume;
+                    audio[i].1 += sample[k].1 * panning_angle.sin() * self.volume;
                 }
             }
         }

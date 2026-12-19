@@ -12,6 +12,8 @@ class SequencedSample(dict):
         super().__init__()
         self['name'] = ''
         self['sequence'] = [False for _ in range(16*length_bars)]
+        self['volume'] = 0.5
+        self['panning'] = 0.5
 
 
 class Pattern(dict):

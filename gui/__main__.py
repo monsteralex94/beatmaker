@@ -45,7 +45,7 @@ class ControlBar(ttk.Labelframe):
         return ImageTk.PhotoImage(Image.open(elements.resource_path(relative_path)).resize((15, 15)))
 
     def __play_pause(self):
-        print(self.__gd['song'])
+        # print(self.__gd['song'])
 
         if self.__play_pause_button.on:
             try:
@@ -178,8 +178,7 @@ class RootWindow(ttk.Window):
         
 
 def main():
-    ttk.set_global_family("Calibri")
-    app = RootWindow(themename='bootstrap-dark')
+    app = RootWindow(themename='tokyo-night-light')
     app.mainloop()
 
 
